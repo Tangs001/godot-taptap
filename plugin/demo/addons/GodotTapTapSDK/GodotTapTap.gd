@@ -100,6 +100,14 @@ func getCurrentProfile():
 	return singleton.getCurrentProfile()
 
 
+## 当前账号的 AccessToken（kid / macKey / macAlgorithm / tokenType 的 JSON 串）。
+## 服务端要靠它做 MAC 签算来验证 openid 真伪，回调里没带时用这个补一次。
+func get_access_token():
+	if not _require_initialization():
+		return ""
+	return singleton.getAccessToken()
+
+
 func logOut():
 	if _require_initialization():
 		singleton.logOut()
