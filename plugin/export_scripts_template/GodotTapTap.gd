@@ -115,6 +115,15 @@ func antiExit():
 		singleton.antiExit()
 
 
+## 玩家年龄段下限：-1 未知 / 0（0-7 岁）/ 8（8-15）/ 16（16-17）/ 18（成年）。
+## 必须在收到合规回调（500 / 1030 / 1050）之后调用才有意义；
+## 且初始化时 useAgeRange 必须为 true，否则恒为 -1。
+func get_age_range() -> int:
+	if not _require_initialization():
+		return -1
+	return int(singleton.getUserAgeRange())
+
+
 func momentOpen():
 	if _require_initialization():
 		singleton.momentOpen()

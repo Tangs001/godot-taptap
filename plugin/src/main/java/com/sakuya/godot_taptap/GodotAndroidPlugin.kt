@@ -134,6 +134,13 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     private fun getCurrentProfile(): String? = godotTapTap?.getCurrentProfile()
 
+    /**
+     * 只返回当前账号的 AccessToken（kid / macKey / macAlgorithm / tokenType）。
+     * 服务端用它做 HMAC-SHA1 签算来验证 openId 的真伪。
+     */
+    @UsedByGodot
+    private fun getAccessToken(): String? = godotTapTap?.getCurrentAccessToken()
+
     @UsedByGodot
     private fun logOut() {
         TapTapCompliance.exit()
@@ -155,6 +162,24 @@ class GodotAndroidPlugin(godot: Godot) : GodotPlugin(godot) {
     @UsedByGodot
     private fun antiExit() {
         TapTapCompliance.exit()
+    }
+
+    /**
+     * 玩家年龄段下限：-1 未知 / 0（0-7 岁）/ 8（8-15）/ 16（16-17）/ 18（成年）。
+     *
+     * 前置条件：
+     *  1. 初始化时 TapTapComplianceOptions.useAgeRange 必须为 true；
+     *  2. 必须在收到合规回调（500 / 1030 / 1050）之后再调用，否则通常是 -1；
+     *  3. 老玩家若首次实名时未开启年龄段权限，之后会一直是 -1。
+     */
+    @UsedByGodot
+    private fun getUserAgeRange(): Int {
+        return try {
+            TapTapCompliance.getAgeRange()
+        } catch (e: Throwable) {
+            Log.w(TAG, "getAgeRange failed: ${e.message}")
+            -1
+        }
     }
 
     @UsedByGodot

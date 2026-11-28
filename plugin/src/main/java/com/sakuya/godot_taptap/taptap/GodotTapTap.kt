@@ -9,6 +9,7 @@ import com.taptap.sdk.core.TapTapSdkOptions
 import com.taptap.sdk.kit.internal.callback.TapTapCallback
 import com.taptap.sdk.kit.internal.exception.TapTapException
 import com.taptap.sdk.login.Scopes
+import com.taptap.sdk.login.AccessToken
 import com.taptap.sdk.login.TapTapAccount
 import com.taptap.sdk.login.TapTapLogin
 import org.json.JSONObject
@@ -56,7 +57,9 @@ class GodotTapTap(
                 options = arrayOf(
                     TapTapComplianceOptions(
                         showSwitchAccount = true,
-                        useAgeRange = false
+                        // 必须为 true 才能通过 TapTapCompliance.getAgeRange() 拿到年龄段；
+                        // 代价是 Tap 实名会走一次用户主动授权（false 是静默授权但永远拿不到年龄）。
+                        useAgeRange = true
                     )
                 )
             )
@@ -90,15 +93,43 @@ class GodotTapTap(
 
     fun getCurrentOpenId(): String? = TapTapLogin.getCurrentTapAccount()?.openId
 
+    /**
+     * 单独取 AccessToken 的 JSON。给那些只拿到登录回调、但回调里没有
+     * accessToken 的宿主补一次读取用。
+     */
+    fun getCurrentAccessToken(): String? =
+        TapTapLogin.getCurrentTapAccount()?.accessToken?.let { accessTokenToJson(it).toString() }
+
     fun logOut() {
         TapTapLogin.logout()
     }
 
     private fun accountToJson(account: TapTapAccount): String {
-        return JSONObject()
+        val json = JSONObject()
             .put("openId", account.openId)
             .put("unionId", account.unionId)
-            .toString()
+
+        // 这两个字段 SDK 里是可空的，显式声明成 String? 再兜底，避免非空/可空的推断差异
+        val name: String? = account.name
+        val avatar: String? = account.avatar
+        json.put("name", name ?: "")
+        json.put("avatar", avatar ?: "")
+
+        // 服务端校验 TapTap 身份必须用 kid + macKey 做 HMAC-SHA1 签算，
+        // 这两个值不暴露出来，服务端就只能盲信客户端上报的 openId。
+        val token: AccessToken? = account.accessToken
+        if (token != null) {
+            json.put("accessToken", accessTokenToJson(token))
+        }
+        return json.toString()
+    }
+
+    private fun accessTokenToJson(token: AccessToken): JSONObject {
+        return JSONObject()
+            .put("kid", token.kid)
+            .put("macKey", token.macKey)
+            .put("macAlgorithm", token.macAlgorithm)
+            .put("tokenType", token.tokenType)
     }
 
     private fun parseRegion(value: String): Int {
